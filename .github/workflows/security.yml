@@ -1,0 +1,60 @@
+name: Security
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "35 6 * * *"
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore FleetLive.slnx --locked-mode
+      - name: Audit .NET dependencies
+        run: |
+          dotnet package list --project FleetLive.slnx --no-restore --vulnerable --include-transitive --format json > nuget-audit.json
+          jq -e '[.projects[].frameworks[]? | (.topLevelPackages[]?,.transitivePackages[]?) | .vulnerabilities[]?] | length == 0' nuget-audit.json
+      - name: Audit npm dependencies
+        if: always()
+        run: npm audit --audit-level=moderate --json > npm-audit.json
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: vulnerability-reports
+          path: "*-audit.json"
+          retention-days: 30
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

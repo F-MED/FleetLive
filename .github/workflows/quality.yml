@@ -1,0 +1,75 @@
+name: Quality
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "12 5 * * 1"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      database:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: fleet
+          POSTGRES_DB: fleetlive
+          POSTGRES_PASSWORD: ephemeral
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U fleet -d fleetlive" --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: dotnet restore FleetLive.slnx --locked-mode
+      - run: dotnet format whitespace FleetLive.slnx --no-restore --verify-no-changes
+      - run: docker run --detach --name mqtt -p 127.0.0.1:31884:1883 -v "$PWD/deploy/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" eclipse-mosquitto:2
+      - name: API and storage tests
+        env:
+          TEST_DB: Host=127.0.0.1;Database=fleetlive;Username=fleet;Password=ephemeral
+          TEST_MQTT_PORT: "31884"
+        run: dotnet test tests --no-restore --settings tests/coverage.runsettings --collect:"XPlat Code Coverage" --results-directory TestResults
+      - name: Check coverage and record results
+        run: |
+          python3 tools/coverage.py | tee -a "$GITHUB_STEP_SUMMARY"
+          node -e "for(const [n,v] of Object.entries(require('./coverage/coverage-summary.json').total)) if(v.total) console.log('- Frontend '+n+' '+v.pct+'%')" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: verification
+          path: |
+            coverage
+            TestResults
+            test-results
+          retention-days: 14
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: echo "FLEET_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait --wait-timeout 90
+      - run: python3 tools/smoke.py
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down

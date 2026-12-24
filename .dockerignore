@@ -1,0 +1,12 @@
+*
+!server/
+!index.html
+!vite.config.ts
+!tsconfig.json
+!client/
+!public/
+!package*.json
+server/bin
+server/obj
+server/wwwroot
+
