@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
-    <PackageReference Include="Npgsql" Version="10.0.4" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
     <Content Update="routes.json" CopyToOutputDirectory="PreserveNewest"/>
     <EmbeddedResource Include="schema.sql" />
   </ItemGroup>
