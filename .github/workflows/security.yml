@@ -30,7 +30,7 @@ jobs:
         if: always()
         run: npm audit --audit-level=moderate --json > npm-audit.json
       - if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: vulnerability-reports
           path: "*-audit.json"
