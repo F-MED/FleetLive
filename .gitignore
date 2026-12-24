@@ -1,0 +1,14 @@
+node_modules/
+server/wwwroot/
+**/bin/
+**/obj/
+TestResults/
+coverage/
+test-results/
+playwright-report/
+.env*
+!.env.example
+*.log
+*.user
+.DS_Store
+
