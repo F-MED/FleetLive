@@ -1,0 +1,4 @@
+<RunSettings><DataCollectionRunSettings><DataCollectors><DataCollector friendlyName="XPlat code coverage"><Configuration>
+<Format>cobertura</Format>
+<Include>[FleetLive]*</Include>
+</Configuration></DataCollector></DataCollectors></DataCollectionRunSettings></RunSettings>
