@@ -15,7 +15,7 @@ COPY server ./server
 COPY --from=ui /app/server/wwwroot ./server/wwwroot
 RUN dotnet publish server -c Release --no-restore -o /release /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /release .
 USER $APP_UID
