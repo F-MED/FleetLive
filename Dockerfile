@@ -7,7 +7,7 @@ COPY client client
 COPY public public
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /app
 COPY server/FleetLive.csproj server/packages.lock.json ./server/
 RUN dotnet restore server --locked-mode
